@@ -1,0 +1,144 @@
+name: Ryuu CI Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test-backend:
+    name: Backend Lint, Format, Typecheck, Migrate & Pytest (Postgres + pgvector)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ryuu
+          POSTGRES_PASSWORD: ryuu
+          POSTGRES_DB: ryuu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Lint & Format Check with Ruff
+        run: |
+          ruff check backend/ scripts/
+          ruff format --check backend/ scripts/
+
+      - name: Type Check with Mypy
+        working-directory: backend
+        run: mypy app/ --ignore-missing-imports --strict
+
+      - name: Run Standalone Backend Unit Tests
+        working-directory: backend
+        env:
+          ENV: test
+          EMBEDDING_PROVIDER: test_deterministic
+        run: PYTHONPATH=. pytest --noconftest tests/test_unit_core.py tests/test_security_and_rag_improvements.py -v
+
+      - name: Validate Alembic Migrations (Fresh DB Upgrade & Downgrade Smoke)
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://ryuu:ryuu@localhost:5432/ryuu
+          DIRECT_URL: postgresql+psycopg://ryuu:ryuu@localhost:5432/ryuu
+        run: |
+          alembic upgrade head
+          alembic downgrade 0001_initial
+          alembic upgrade head
+
+      - name: Run Full PostgreSQL + pgvector Integration Suite with Coverage
+        working-directory: backend
+        env:
+          ENV: test
+          SECRET_KEY: ci-test-secret-key-32-chars-long
+          DATABASE_URL: postgresql+psycopg://ryuu:ryuu@localhost:5432/ryuu
+          TEST_DATABASE_URL: postgresql+psycopg://ryuu:ryuu@localhost:5432/ryuu
+          REDIS_URL: redis://localhost:6379/0
+          EMBEDDING_PROVIDER: test_deterministic
+          GROQ_API_KEY: mock_key_for_ci
+        run: |
+          PYTHONPATH=. pytest tests/ -v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=84
+
+      - name: Run Reproducible RAG Retrieval Evaluation & Golden Gate
+        working-directory: backend
+        env:
+          ENV: test
+          EMBEDDING_PROVIDER: test_deterministic
+        run: |
+          PYTHONPATH=. python evals/evaluate_rag.py --k 3
+          PYTHONPATH=. python evals/evaluate_rag.py --dataset evals/rag_golden_set.json --k 3 --golden-gate
+
+      - name: Run Real FastEmbed Evaluation & Golden Gate
+        working-directory: backend
+        env:
+          ENV: test
+          EMBEDDING_PROVIDER: fastembed
+          HF_HUB_DISABLE_XET: "1"
+        run: |
+          PYTHONPATH=. python evals/evaluate_rag.py --dataset evals/rag_adversarial_dataset.json --k 3 --compare
+          PYTHONPATH=. python evals/evaluate_rag.py --dataset evals/rag_golden_set.json --k 3 --golden-gate --min-chunk-precision 0.45 --min-negative-rejection 0.90
+
+  test-and-build-frontend:
+    name: Frontend Lint, Typecheck, Tests & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+          cache-dependency-path: frontend/package.json
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm install
+
+      - name: Lint Frontend (ESLint)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Type Check Frontend (TypeScript)
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Run Frontend Tests (Vitest)
+        working-directory: frontend
+        run: npm test
+
+      - name: Run Vite Production Build
+        working-directory: frontend
+        run: npm run build
