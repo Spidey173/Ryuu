@@ -1,0 +1,120 @@
+{
+  "version": "2.0-adversarial",
+  "description": "Adversarial RAG retrieval evaluation benchmark testing exact match, paraphrases, zero-lexical-overlap, long documents, multi-topic, out-of-scope, and adversarially similar irrelevant queries.",
+  "notes": [
+    {
+      "id": "note-occ",
+      "title": "Optimistic Concurrency Control Design",
+      "content": "## Atomic Database Updates\nNote mutations execute a conditional UPDATE notes SET version = version + 1 WHERE id = :id AND version = :expected_version RETURNING version.\n\n## Conflict Handling\nWhen zero rows are updated, the server returns HTTP 409 Conflict along with the latest persisted document so the client can reconcile."
+    },
+    {
+      "id": "note-outbox",
+      "title": "Transactional Outbox and Worker Leases",
+      "content": "## Durable Queue\nMutations append a job row inside the same ACID transaction. Workers poll via SELECT FOR UPDATE SKIP LOCKED and assign a 120-second locked_until lease.\n\n## Crash Recovery\nIf a worker crashes mid-flight, expired leases are reclaimed automatically with exponential backoff up to max_attempts."
+    },
+    {
+      "id": "note-auth",
+      "title": "JWT Lifecycle and Refresh Token Rotation",
+      "content": "## Short-Lived Credentials\nAccess tokens expire after 30 minutes and are signed with PyJWT HS256.\n\n## Theft Mitigation\nRefresh tokens are stored as SHA-256 digests grouped by family_id. Replaying a previously rotated token immediately invalidates every active session in that family."
+    },
+    {
+      "id": "note-pgvector",
+      "title": "PostgreSQL Vector Index Architecture",
+      "content": "## HNSW Cosine Index\nDense 384-dimensional embeddings are indexed using pgvector HNSW (m=16, ef_construction=64) with vector_cosine_ops.\n\n## Provenance\nEvery chunk stores embedding_model and embedding_dim so incompatible vector spaces are never blended during nearest-neighbor lookup."
+    },
+    {
+      "id": "note-sse",
+      "title": "Server-Sent Events Cancellation and Hygiene",
+      "content": "## Upstream Abort\nThe streaming endpoint polls request.is_disconnected() on each SSE frame to close the upstream Groq HTTP socket when a browser tab closes.\n\n## Sanitization\nError events never expose stack traces, bearer credentials, or upstream raw error bodies."
+    },
+    {
+      "id": "note-k8s",
+      "title": "Health and Readiness Endpoints",
+      "content": "## Liveness\n/api/health confirms the ASGI event loop is responsive without touching external dependencies.\n\n## Readiness\n/api/ready validates PostgreSQL connectivity and verifies the pgvector extension is installed before load balancers send traffic."
+    },
+    {
+      "id": "note-sourdough",
+      "title": "Weekend Sourdough Baking Formula",
+      "content": "## Ingredients\n500g high-protein bread flour, 375g warm water, 100g ripe levain starter, and 10g sea salt.\n\n## Schedule\nAutolyse 45 minutes, perform four coil folds at 30-minute intervals, bulk ferment 4 hours, cold retard 14 hours at 4C, and bake covered in a preheated cast-iron Dutch oven at 250C."
+    },
+    {
+      "id": "note-long-incident",
+      "title": "Postmortem: Q4 Connection Pool Exhaustion",
+      "content": "## Incident Summary\nOn November 12, API p99 latency spiked from 45ms to 8.2 seconds for 19 minutes during a traffic surge.\n\n## Timeline\nAt 14:02 UTC, synchronous embedding calls inside PATCH /api/notes held SQLAlchemy sessions open for 3.5 seconds each while waiting on external inference. By 14:06 UTC, all 5 pooled connections plus 5 overflow connections were saturated, causing QueuePool timeout errors across unrelated login and dashboard endpoints.\n\n## Root Cause\nCoupling external network I/O directly inside the request-scoped database transaction exhausted the bounded connection pool.\n\n## Remediation\nDecoupled embedding generation into the PostgreSQL outbox table so HTTP handlers commit in under 15ms and release database connections immediately. Added pool checkedout metrics to /api/metrics."
+    }
+  ],
+  "queries": [
+    {
+      "id": "exact-1",
+      "category": "exact_match",
+      "query": "pgvector HNSW m=16 ef_construction=64 vector_cosine_ops",
+      "expected_note_ids": ["note-pgvector"]
+    },
+    {
+      "id": "exact-2",
+      "category": "exact_match",
+      "query": "SELECT FOR UPDATE SKIP LOCKED locked_until lease",
+      "expected_note_ids": ["note-outbox"]
+    },
+    {
+      "id": "paraphrase-1",
+      "category": "semantic_paraphrase",
+      "query": "How does the system stop two simultaneous editors from clobbering each other's changes?",
+      "expected_note_ids": ["note-occ"]
+    },
+    {
+      "id": "paraphrase-2",
+      "category": "semantic_paraphrase",
+      "query": "What happens if an attacker steals and reuses an old login renewal credential?",
+      "expected_note_ids": ["note-auth"]
+    },
+    {
+      "id": "zero-overlap-1",
+      "category": "zero_lexical_overlap",
+      "query": "stop burning LLM money when user closes browser",
+      "expected_note_ids": ["note-sse"]
+    },
+    {
+      "id": "zero-overlap-2",
+      "category": "zero_lexical_overlap",
+      "query": "oven heat for artisan crusty loaf",
+      "expected_note_ids": ["note-sourdough"]
+    },
+    {
+      "id": "zero-overlap-3",
+      "category": "zero_lexical_overlap",
+      "query": "load balancer check before routing requests to new container",
+      "expected_note_ids": ["note-k8s"]
+    },
+    {
+      "id": "long-doc-1",
+      "category": "long_document",
+      "query": "Why did login and dashboard endpoints suffer QueuePool timeouts in November?",
+      "expected_note_ids": ["note-long-incident"]
+    },
+    {
+      "id": "multi-topic-1",
+      "category": "multi_topic",
+      "query": "How do database row locks protect both concurrent edits and background worker job claims?",
+      "expected_note_ids": ["note-occ", "note-outbox"]
+    },
+    {
+      "id": "oos-1",
+      "category": "out_of_scope",
+      "query": "Quantum entanglement in superconducting transmon qubits at 15 millikelvin",
+      "expected_note_ids": []
+    },
+    {
+      "id": "adv-irrelevant-1",
+      "category": "adversarial_irrelevant",
+      "query": "PostgreSQL logical replication slots for Kafka Debezium change data capture",
+      "expected_note_ids": []
+    },
+    {
+      "id": "adv-irrelevant-2",
+      "category": "adversarial_irrelevant",
+      "query": "OAuth2 SAML enterprise single sign-on with Okta XML assertions",
+      "expected_note_ids": []
+    }
+  ]
+}

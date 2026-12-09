@@ -1,0 +1,369 @@
+{
+  "notes": [
+    {
+      "id": "note-occ",
+      "title": "Atomic Optimistic Concurrency Control",
+      "content": "Ryuu prevents lost updates using a conditional SQL UPDATE with WHERE version = :expected RETURNING version. Stale writers receive HTTP 409 Conflict with the authoritative server_note."
+    },
+    {
+      "id": "note-outbox",
+      "title": "Durable Outbox Indexing Worker",
+      "content": "Note saves enqueue an indexing_jobs row in the same PostgreSQL transaction. Workers claim jobs via FOR UPDATE SKIP LOCKED with 120s leases and fence commits with lease_token and lease_generation."
+    },
+    {
+      "id": "note-fts",
+      "title": "PostgreSQL Hybrid Search & RRF",
+      "content": "Ryuu fuses pgvector HNSW cosine similarity (m=16, ef_construction=64) with native PostgreSQL full-text search using a generated tsvector column, GIN index, websearch_to_tsquery, and Reciprocal Rank Fusion (k=60)."
+    },
+    {
+      "id": "note-auth",
+      "title": "HttpOnly Cookie Auth & CSRF",
+      "content": "Refresh tokens are stored in HttpOnly SameSite=Strict cookies scoped to /api/auth, while 15-minute access tokens stay in JavaScript memory. Double-submit X-CSRF-Token headers protect /api/auth/refresh and /api/auth/logout."
+    },
+    {
+      "id": "note-sse",
+      "title": "SSE Connection Pool Safety",
+      "content": "Streaming endpoints load a detached NoteSnapshot and close the SQLAlchemy session before opening the Groq SSE stream, avoiding connection pool exhaustion under 50 concurrent streams."
+    },
+    {
+      "id": "note-ratelimit",
+      "title": "Redis Sliding-Window Rate Limiter",
+      "content": "RedisSlidingWindowRateLimiter runs an atomic Lua sorted-set script (ZREMRANGEBYSCORE, ZCARD, ZADD, PEXPIRE) per IP and per user. Auth endpoints fail closed with HTTP 503 if Redis is unreachable, while read endpoints fail open."
+    },
+    {
+      "id": "note-citations",
+      "title": "Claim Verification Pipeline",
+      "content": "Every RAG synthesis requires inline [Chunk: id] citations. LexicalNLIClaimVerifier checks each claim against its cited chunk for numeric consistency and token overlap, flagging unsupported claims in the UI."
+    },
+    {
+      "id": "note-otel",
+      "title": "OpenTelemetry & Prometheus Observability",
+      "content": "FastAPI, SQLAlchemy, HTTPX, and outbox worker spans export via OTLP with W3C traceparent linking. Structured JSON logs inject trace_id and span_id, and /api/metrics/prometheus supports PROMETHEUS_MULTIPROC_DIR."
+    },
+    {
+      "id": "note-editor",
+      "title": "CodeMirror 6 Markdown Editor",
+      "content": "NoteEditorPage uses CodeMirror 6 in Markdown mode with Cmd+S save, Cmd+B bold, Cmd+I italic, and strict TypeScript types generated from FastAPI OpenAPI."
+    },
+    {
+      "id": "note-migrations",
+      "title": "Alembic Schema Migrations",
+      "content": "All PostgreSQL schema changes ship as reversible Alembic migrations from 0001_initial_pgvector_schema through 0007_outbox_traceparent, verified in CI via upgrade head, downgrade, and re-upgrade."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q01",
+      "query": "How does Ryuu prevent lost updates during concurrent note edits?",
+      "expected_note_ids": [
+        "note-occ"
+      ]
+    },
+    {
+      "id": "q02",
+      "query": "What HTTP status code does a stale writer receive on version mismatch?",
+      "expected_note_ids": [
+        "note-occ"
+      ]
+    },
+    {
+      "id": "q03",
+      "query": "Which SQL clause enforces atomic optimistic concurrency control?",
+      "expected_note_ids": [
+        "note-occ"
+      ]
+    },
+    {
+      "id": "q04",
+      "query": "How does the background indexing worker claim jobs without contention?",
+      "expected_note_ids": [
+        "note-outbox"
+      ]
+    },
+    {
+      "id": "q05",
+      "query": "How long are indexing worker leases before recovery?",
+      "expected_note_ids": [
+        "note-outbox"
+      ]
+    },
+    {
+      "id": "q06",
+      "query": "What prevents split-brain commits when a worker lease expires?",
+      "expected_note_ids": [
+        "note-outbox"
+      ]
+    },
+    {
+      "id": "q07",
+      "query": "How does hybrid search combine pgvector and full-text search?",
+      "expected_note_ids": [
+        "note-fts"
+      ]
+    },
+    {
+      "id": "q08",
+      "query": "What HNSW parameters are configured on the pgvector index?",
+      "expected_note_ids": [
+        "note-fts"
+      ]
+    },
+    {
+      "id": "q09",
+      "query": "Which PostgreSQL index type accelerates the generated tsvector column?",
+      "expected_note_ids": [
+        "note-fts"
+      ]
+    },
+    {
+      "id": "q10",
+      "query": "Where are refresh tokens stored and how is CSRF prevented?",
+      "expected_note_ids": [
+        "note-auth"
+      ]
+    },
+    {
+      "id": "q11",
+      "query": "What is the access token lifetime and where does the browser keep it?",
+      "expected_note_ids": [
+        "note-auth"
+      ]
+    },
+    {
+      "id": "q12",
+      "query": "Which header is validated on /api/auth/refresh for CSRF protection?",
+      "expected_note_ids": [
+        "note-auth"
+      ]
+    },
+    {
+      "id": "q13",
+      "query": "Why do SSE streams not exhaust the database connection pool?",
+      "expected_note_ids": [
+        "note-sse"
+      ]
+    },
+    {
+      "id": "q14",
+      "query": "What object holds note data after closing the SQLAlchemy session before SSE?",
+      "expected_note_ids": [
+        "note-sse"
+      ]
+    },
+    {
+      "id": "q15",
+      "query": "How does the Redis rate limiter enforce atomic sliding windows?",
+      "expected_note_ids": [
+        "note-ratelimit"
+      ]
+    },
+    {
+      "id": "q16",
+      "query": "What happens when Redis is unreachable on auth vs read endpoints?",
+      "expected_note_ids": [
+        "note-ratelimit"
+      ]
+    },
+    {
+      "id": "q17",
+      "query": "How are unsupported claims detected in generated RAG answers?",
+      "expected_note_ids": [
+        "note-citations"
+      ]
+    },
+    {
+      "id": "q18",
+      "query": "What inline citation format is required for every RAG claim?",
+      "expected_note_ids": [
+        "note-citations"
+      ]
+    },
+    {
+      "id": "q19",
+      "query": "How are outbox worker traces linked to the originating HTTP request?",
+      "expected_note_ids": [
+        "note-otel"
+      ]
+    },
+    {
+      "id": "q20",
+      "query": "Which environment variable enables multiprocess Prometheus metrics?",
+      "expected_note_ids": [
+        "note-otel"
+      ]
+    },
+    {
+      "id": "q21",
+      "query": "What editor library replaced the plain textarea in NoteEditorPage?",
+      "expected_note_ids": [
+        "note-editor"
+      ]
+    },
+    {
+      "id": "q22",
+      "query": "What keyboard shortcuts are supported in CodeMirror 6?",
+      "expected_note_ids": [
+        "note-editor"
+      ]
+    },
+    {
+      "id": "q23",
+      "query": "How are Alembic migrations verified in CI?",
+      "expected_note_ids": [
+        "note-migrations"
+      ]
+    },
+    {
+      "id": "q24",
+      "query": "What is the latest Alembic revision for trace linking?",
+      "expected_note_ids": [
+        "note-migrations"
+      ]
+    },
+    {
+      "id": "q25",
+      "query": "Explain how OCC and the outbox work together on note saves",
+      "expected_note_ids": [
+        "note-occ",
+        "note-outbox"
+      ]
+    },
+    {
+      "id": "q26",
+      "query": "How does Ryuu secure both auth cookies and rate-limited endpoints?",
+      "expected_note_ids": [
+        "note-auth",
+        "note-ratelimit"
+      ]
+    },
+    {
+      "id": "q27",
+      "query": "How does Ryuu trace requests from FastAPI through the outbox worker?",
+      "expected_note_ids": [
+        "note-otel",
+        "note-outbox"
+      ]
+    },
+    {
+      "id": "q28",
+      "query": "What Reciprocal Rank Fusion constant k is used in hybrid search?",
+      "expected_note_ids": [
+        "note-fts"
+      ]
+    },
+    {
+      "id": "q29-neg",
+      "query": "What is the recipe for chocolate lava cake?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "q30-neg",
+      "query": "How do I configure BGP routing on a Cisco router?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "q31-neg",
+      "query": "Who won the 2022 FIFA World Cup final?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "q32-neg",
+      "query": "How do you train a reinforcement learning agent in MuJoCo?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "q33-neg",
+      "query": "What is the melting point of titanium?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "q34-neg",
+      "query": "How do I file quarterly GST returns in India?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "q35-neg",
+      "query": "Which Kubernetes CRD manages Istio VirtualServices?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "q36-neg",
+      "query": "What is the chord progression for Autumn Leaves in G minor?",
+      "expected_note_ids": []
+    }
+  ],
+  "claim_verification_cases": [
+    {
+      "id": "cv01",
+      "source_note_id": "note-occ",
+      "claim": "Ryuu prevents lost updates using a conditional SQL UPDATE and returns HTTP 409 Conflict [Chunk: note-occ:0].",
+      "expected_supported": true
+    },
+    {
+      "id": "cv02",
+      "source_note_id": "note-occ",
+      "claim": "Ryuu prevents lost updates using a two-phase distributed lock in ZooKeeper [Chunk: note-occ:0].",
+      "expected_supported": false
+    },
+    {
+      "id": "cv03",
+      "source_note_id": "note-occ",
+      "claim": "Stale writers receive HTTP 503 Service Unavailable with retry headers [Chunk: note-occ:0].",
+      "expected_supported": false
+    },
+    {
+      "id": "cv04",
+      "source_note_id": "note-outbox",
+      "claim": "Workers claim indexing jobs via FOR UPDATE SKIP LOCKED with 120s leases and lease_token fencing [Chunk: note-outbox:0].",
+      "expected_supported": true
+    },
+    {
+      "id": "cv05",
+      "source_note_id": "note-outbox",
+      "claim": "Workers claim indexing jobs from Apache Kafka using 900s consumer group timeouts [Chunk: note-outbox:0].",
+      "expected_supported": false
+    },
+    {
+      "id": "cv06",
+      "source_note_id": "note-auth",
+      "claim": "Refresh tokens use HttpOnly SameSite=Strict cookies while 15-minute access tokens stay in memory [Chunk: note-auth:0].",
+      "expected_supported": true
+    },
+    {
+      "id": "cv07",
+      "source_note_id": "note-auth",
+      "claim": "Refresh tokens are stored in localStorage without CSRF headers.",
+      "expected_supported": false
+    },
+    {
+      "id": "cv08",
+      "source_note_id": "note-ratelimit",
+      "claim": "Auth endpoints fail closed with HTTP 503 if Redis is unreachable, while read endpoints fail open [Chunk: note-ratelimit:0].",
+      "expected_supported": true
+    },
+    {
+      "id": "cv09",
+      "source_note_id": "note-ratelimit",
+      "claim": "Rate limiting uses a DynamoDB table with 429 retry-after of 300 seconds [Chunk: note-ratelimit:0].",
+      "expected_supported": false
+    },
+    {
+      "id": "cv10",
+      "source_note_id": "note-fts",
+      "claim": "Ryuu fuses pgvector HNSW cosine similarity with a generated tsvector GIN index and Reciprocal Rank Fusion [Chunk: note-fts:0].",
+      "expected_supported": true
+    },
+    {
+      "id": "cv11",
+      "source_note_id": "note-fts",
+      "claim": "Ryuu indexes notes in Elasticsearch 8 with BM25F boosting [Chunk: nonexistent-chunk].",
+      "expected_supported": false
+    },
+    {
+      "id": "cv12",
+      "source_note_id": "note-sse",
+      "claim": "Streaming endpoints load a detached NoteSnapshot and close the SQLAlchemy session before opening the Groq SSE stream [Chunk: note-sse:0].",
+      "expected_supported": true
+    }
+  ]
+}

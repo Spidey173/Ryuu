@@ -1,0 +1,88 @@
+{
+  "version": "1.0",
+  "description": "Reproducible RAG retrieval evaluation corpus and query benchmark for Ryuu",
+  "notes": [
+    {
+      "id": "note-pgvector",
+      "title": "PostgreSQL pgvector HNSW Indexing",
+      "content": "## Vector Storage\nWe store 384-dimensional embeddings in PostgreSQL using pgvector with an HNSW cosine index (m=16, ef_construction=64).\n\n## Model Versioning\nEvery chunk stores embedding_model and embedding_dim so retrieval never mixes incompatible vector spaces."
+    },
+    {
+      "id": "note-occ",
+      "title": "Optimistic Concurrency Control Design",
+      "content": "## Atomic Updates\nNote edits execute a conditional UPDATE notes SET version = version + 1 WHERE id = :id AND version = :expected_version.\n\n## Conflict Resolution\nWhen rowcount is zero, the API returns HTTP 409 Conflict with the authoritative server note."
+    },
+    {
+      "id": "note-outbox",
+      "title": "Transactional Outbox Indexing Worker",
+      "content": "## Background Queue\nNote saves enqueue an indexing_jobs row in the same database transaction.\n\n## Worker Semantics\nWorkers claim jobs with SELECT FOR UPDATE SKIP LOCKED, enforce stale-version guards, and retry transient failures with exponential backoff."
+    },
+    {
+      "id": "note-auth",
+      "title": "JWT and Refresh Token Rotation",
+      "content": "## Token Lifecycle\nAccess tokens expire in 30 minutes and are signed with PyJWT HS256.\n\n## Reuse Detection\nRefresh tokens are stored as SHA-256 hashes with a family_id. Replaying a revoked refresh token immediately revokes the entire session family."
+    },
+    {
+      "id": "note-sse",
+      "title": "Server-Sent Events Streaming Resilience",
+      "content": "## Client Disconnects\nThe SSE endpoint checks request.is_disconnected() on each chunk to abort upstream Groq HTTP streams and avoid wasted tokens.\n\n## Error Sanitization\nStreamed error payloads never expose internal stack traces or API keys."
+    },
+    {
+      "id": "note-sourdough",
+      "title": "Weekend Sourdough Bread Recipe",
+      "content": "## Ingredients\n500g bread flour, 375g water, 100g active starter, and 10g sea salt.\n\n## Method\nAutolyse 45 minutes, perform four stretch-and-folds, bulk ferment 4 hours, then cold proof overnight before baking in a Dutch oven at 250C."
+    },
+    {
+      "id": "note-k8s",
+      "title": "Kubernetes Readiness vs Liveness Probes",
+      "content": "## Liveness\n/api/health confirms the process is alive without hitting external dependencies.\n\n## Readiness\n/api/ready checks PostgreSQL connectivity and verifies the pgvector extension is installed before routing traffic."
+    },
+    {
+      "id": "note-react-ts",
+      "title": "Frontend TypeScript Migration Plan",
+      "content": "## Modularization\nSplit the monolithic NoteEditorPage into EditorToolbar, EditorCanvas, and AICatalystPanel.\n\n## Testing\nRun Vitest with Testing Library and jsdom in CI alongside strict tsc --noEmit checks."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q1",
+      "query": "How do we prevent lost updates during concurrent note edits?",
+      "expected_note_ids": ["note-occ"]
+    },
+    {
+      "id": "q2",
+      "query": "pgvector HNSW index parameters and embedding model versioning",
+      "expected_note_ids": ["note-pgvector"]
+    },
+    {
+      "id": "q3",
+      "query": "How does background indexing handle retries and stale note versions?",
+      "expected_note_ids": ["note-outbox"]
+    },
+    {
+      "id": "q4",
+      "query": "What happens if a revoked refresh token is replayed?",
+      "expected_note_ids": ["note-auth"]
+    },
+    {
+      "id": "q5",
+      "query": "How are upstream LLM streams cancelled when a client disconnects?",
+      "expected_note_ids": ["note-sse"]
+    },
+    {
+      "id": "q6",
+      "query": "Difference between /api/health and /api/ready probes",
+      "expected_note_ids": ["note-k8s"]
+    },
+    {
+      "id": "q7",
+      "query": "Dutch oven temperature for baking sourdough bread",
+      "expected_note_ids": ["note-sourdough"]
+    },
+    {
+      "id": "q8",
+      "query": "Quantum entanglement in superconducting qubits at millikelvin temperatures",
+      "expected_note_ids": []
+    }
+  ]
+}

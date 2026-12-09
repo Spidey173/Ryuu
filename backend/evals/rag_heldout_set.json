@@ -1,0 +1,200 @@
+{
+  "notes": [
+    {
+      "id": "note-occ",
+      "title": "Atomic Optimistic Concurrency Control",
+      "content": "Ryuu prevents lost updates using a conditional SQL UPDATE with WHERE version = :expected RETURNING version. Stale writers receive HTTP 409 Conflict with the authoritative server_note."
+    },
+    {
+      "id": "note-outbox",
+      "title": "Durable Outbox Indexing Worker",
+      "content": "Note saves enqueue an indexing_jobs row in the same PostgreSQL transaction. Workers claim jobs via FOR UPDATE SKIP LOCKED with 120s leases and fence commits with lease_token and lease_generation."
+    },
+    {
+      "id": "note-fts",
+      "title": "PostgreSQL Hybrid Search & RRF",
+      "content": "Ryuu fuses pgvector HNSW cosine similarity (m=16, ef_construction=64) with native PostgreSQL full-text search using a generated tsvector column, GIN index, websearch_to_tsquery, and Reciprocal Rank Fusion (k=60)."
+    },
+    {
+      "id": "note-auth",
+      "title": "HttpOnly Cookie Auth & CSRF",
+      "content": "Refresh tokens are stored in HttpOnly SameSite=Strict cookies scoped to /api/auth, while 15-minute access tokens stay in JavaScript memory. Double-submit X-CSRF-Token headers protect /api/auth/refresh and /api/auth/logout."
+    },
+    {
+      "id": "note-sse",
+      "title": "SSE Connection Pool Safety",
+      "content": "Streaming endpoints load a detached NoteSnapshot and close the SQLAlchemy session before opening the Groq SSE stream, avoiding connection pool exhaustion under 50 concurrent streams."
+    },
+    {
+      "id": "note-ratelimit",
+      "title": "Redis Sliding-Window Rate Limiter",
+      "content": "RedisSlidingWindowRateLimiter runs an atomic Lua sorted-set script (ZREMRANGEBYSCORE, ZCARD, ZADD, PEXPIRE) per IP and per user. Auth endpoints fail closed with HTTP 503 if Redis is unreachable, while read endpoints fail open."
+    },
+    {
+      "id": "note-citations",
+      "title": "Claim Verification Pipeline",
+      "content": "Every RAG synthesis requires inline [Chunk: id] citations. LexicalNLIClaimVerifier checks each claim against its cited chunk for numeric consistency and token overlap, flagging unsupported claims in the UI."
+    },
+    {
+      "id": "note-otel",
+      "title": "OpenTelemetry & Prometheus Observability",
+      "content": "FastAPI, SQLAlchemy, HTTPX, and outbox worker spans export via OTLP with W3C traceparent linking. Structured JSON logs inject trace_id and span_id, and /api/metrics/prometheus supports PROMETHEUS_MULTIPROC_DIR."
+    },
+    {
+      "id": "note-editor",
+      "title": "CodeMirror 6 Markdown Editor",
+      "content": "NoteEditorPage uses CodeMirror 6 in Markdown mode with Cmd+S save, Cmd+B bold, Cmd+I italic, and strict TypeScript types generated from FastAPI OpenAPI."
+    },
+    {
+      "id": "note-migrations",
+      "title": "Alembic Schema Migrations",
+      "content": "All PostgreSQL schema changes ship as reversible Alembic migrations from 0001_initial_pgvector_schema through 0007_outbox_traceparent, verified in CI via upgrade head, downgrade, and re-upgrade."
+    }
+  ],
+  "queries": [
+    {
+      "id": "hn01",
+      "category": "normal",
+      "query": "How does Ryuu return the server note on an OCC 409 conflict?",
+      "expected_note_ids": [
+        "note-occ"
+      ]
+    },
+    {
+      "id": "hn02",
+      "category": "normal",
+      "query": "Which columns fence outbox worker commits against expired leases?",
+      "expected_note_ids": [
+        "note-outbox"
+      ]
+    },
+    {
+      "id": "hn03",
+      "category": "normal",
+      "query": "How does websearch_to_tsquery fit into Ryuu hybrid search?",
+      "expected_note_ids": [
+        "note-fts"
+      ]
+    },
+    {
+      "id": "hn04",
+      "category": "normal",
+      "query": "Which endpoints require double-submit X-CSRF-Token validation?",
+      "expected_note_ids": [
+        "note-auth"
+      ]
+    },
+    {
+      "id": "hn05",
+      "category": "normal",
+      "query": "What metrics are exposed at /api/metrics/prometheus?",
+      "expected_note_ids": [
+        "note-otel"
+      ]
+    },
+    {
+      "id": "hn06",
+      "category": "normal",
+      "query": "What markdown shortcuts work in NoteEditorPage CodeMirror 6?",
+      "expected_note_ids": [
+        "note-editor"
+      ]
+    },
+    {
+      "id": "hp01",
+      "category": "paraphrase_no_overlap",
+      "query": "How does the system handle simultaneous document modifications from competing clients?",
+      "expected_note_ids": [
+        "note-occ"
+      ]
+    },
+    {
+      "id": "hp02",
+      "category": "paraphrase_no_overlap",
+      "query": "How are asynchronous background embedding tasks coordinated across multiple processes without duplicate execution?",
+      "expected_note_ids": [
+        "note-outbox"
+      ]
+    },
+    {
+      "id": "hp03",
+      "category": "paraphrase_no_overlap",
+      "query": "How does retrieval blend semantic nearest-neighbor lookups with lexical keyword matching?",
+      "expected_note_ids": [
+        "note-fts"
+      ]
+    },
+    {
+      "id": "hp04",
+      "category": "paraphrase_no_overlap",
+      "query": "How are long-lived session credentials isolated from cross-site request forgery and browser scripts?",
+      "expected_note_ids": [
+        "note-auth"
+      ]
+    },
+    {
+      "id": "hp05",
+      "category": "paraphrase_no_overlap",
+      "query": "Why do long-running token responses not starve database sockets during traffic spikes?",
+      "expected_note_ids": [
+        "note-sse"
+      ]
+    },
+    {
+      "id": "hp06",
+      "category": "paraphrase_no_overlap",
+      "query": "What throttling mechanism protects login routes when the in-memory cache server goes offline?",
+      "expected_note_ids": [
+        "note-ratelimit"
+      ]
+    },
+    {
+      "id": "hu01",
+      "category": "unanswerable",
+      "query": "How do I configure Stripe webhook signing secrets?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "hu02",
+      "category": "unanswerable",
+      "query": "What is the boiling point of liquid nitrogen at sea level?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "hu03",
+      "category": "unanswerable",
+      "query": "How do I deploy a Helm chart to Amazon EKS with Karpenter?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "hu04",
+      "category": "unanswerable",
+      "query": "Which Python library parses DICOM medical imaging files?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "hu05",
+      "category": "unanswerable",
+      "query": "What are the opening hours of the Louvre Museum on Tuesdays?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "hu06",
+      "category": "unanswerable",
+      "query": "How do you calibrate a PID controller for a quadcopter?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "hu07",
+      "category": "unanswerable",
+      "query": "What is the syntax for Rust lifetime elision in async traits?",
+      "expected_note_ids": []
+    },
+    {
+      "id": "hu08",
+      "category": "unanswerable",
+      "query": "How do I make authentic Neapolitan pizza dough with 00 flour?",
+      "expected_note_ids": []
+    }
+  ]
+}
