@@ -1,0 +1,56 @@
+{
+  "title": "Ryuu Production Observability",
+  "uid": "ryuu-observability",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP & RAG p95 Latency (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(ryuu_operation_duration_ms_bucket{metric_name=\"http.request_duration\"}[5m])) by (le))",
+          "legendFormat": "HTTP p95 (ms)"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(ryuu_operation_duration_ms_bucket{metric_name=\"rag.retrieval\"}[5m])) by (le))",
+          "legendFormat": "RAG Retrieval p95 (ms)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Indexing Outbox Queue Depth & Lag",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "ryuu_outbox_queue_depth", "legendFormat": "{{status}}" },
+        { "expr": "ryuu_outbox_oldest_pending_seconds", "legendFormat": "oldest_pending_s" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "SQLAlchemy DB Connection Pool",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "ryuu_db_pool_connections", "legendFormat": "{{state}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Rate Limit Rejections & Redis Fallbacks",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "rate(ryuu_requests_total{metric_name=~\"rate_limit.*\"}[5m])",
+          "legendFormat": "{{metric_name}}"
+        }
+      ]
+    }
+  ]
+}
