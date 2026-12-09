@@ -92,7 +92,8 @@ def configure_otel(app: Any = None, db_engine: Any = None) -> None:
     try:
         from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 
-        HTTPXClientInstrumentor().instrument()
+        httpx_instrumentor: Any = HTTPXClientInstrumentor
+        httpx_instrumentor().instrument()
     except Exception:
         pass
 
@@ -108,7 +109,8 @@ def configure_otel(app: Any = None, db_engine: Any = None) -> None:
         try:
             from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 
-            SQLAlchemyInstrumentor().instrument(engine=db_engine)
+            sqla_instrumentor: Any = SQLAlchemyInstrumentor
+            sqla_instrumentor().instrument(engine=db_engine)
         except Exception:
             pass
 
